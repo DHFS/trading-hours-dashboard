@@ -82,7 +82,7 @@
     if (st.countdownLabel && st.targetMs) {
       const p = cdPrefix(st.countdownLabel);
       return '<span class="countdown" data-label="' + p + '" data-target="' + st.targetMs + '">' +
-        p + ' ' + THD.fmtCompactDuration(st.targetMs - now.nowMs) + '</span>';
+        '<span class="cd-prefix">' + p + '</span><span class="cd-val">' + THD.fmtCompactDuration(st.targetMs - now.nowMs) + '</span></span>';
     }
     return '<span class="countdown cd-muted">—</span>';
   }
@@ -117,10 +117,19 @@
     const cd = el.querySelector('.countdown');
     if (st.countdownLabel && st.targetMs) {
       const p = cdPrefix(st.countdownLabel);
+      const val = THD.fmtCompactDuration(st.targetMs - now.nowMs);
       cd.classList.remove('cd-muted');
       cd.dataset.label = p;
       cd.dataset.target = st.targetMs;
-      cd.textContent = p + ' ' + THD.fmtCompactDuration(st.targetMs - now.nowMs);
+      let prefixEl = cd.querySelector('.cd-prefix');
+      let valEl = cd.querySelector('.cd-val');
+      if (!prefixEl || !valEl) {
+        cd.innerHTML = '<span class="cd-prefix"></span><span class="cd-val"></span>';
+        prefixEl = cd.querySelector('.cd-prefix');
+        valEl = cd.querySelector('.cd-val');
+      }
+      prefixEl.textContent = p;
+      valEl.textContent = val;
     } else {
       cd.classList.add('cd-muted');
       cd.removeAttribute('data-target');
@@ -237,7 +246,10 @@
   function tickCountdowns() {
     const nowMs = Date.now();
     grid.querySelectorAll('.countdown[data-target]').forEach(function (el) {
-      el.textContent = el.dataset.label + ' ' + THD.fmtCompactDuration(+el.dataset.target - nowMs);
+      const valEl = el.querySelector('.cd-val');
+      const val = THD.fmtCompactDuration(+el.dataset.target - nowMs);
+      if (valEl) valEl.textContent = val;
+      else el.textContent = el.dataset.label + ' ' + val;
     });
   }
 

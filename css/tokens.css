@@ -28,7 +28,7 @@
   --c-down: #EF4444;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Space Grotesk", "Microsoft YaHei", sans-serif;
-  --font-mono: "SF Mono", ui-monospace, Menlo, "JetBrains Mono", Monaco, monospace;
+  --font-mono: "SF Mono", ui-monospace, Menlo, "JetBrains Mono", Monaco, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
   --font-round: "SF Pro Rounded", "ui-rounded", "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
