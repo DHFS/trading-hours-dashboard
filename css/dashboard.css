@@ -184,6 +184,7 @@
 }
 .m-row.is-active-row[data-status="pre"] { box-shadow: inset 2px 0 0 var(--c-pre); }
 .m-row.is-active-row[data-status="post"] { box-shadow: inset 2px 0 0 var(--c-post); }
+.m-row.is-active-row[data-status="night"] { box-shadow: inset 2px 0 0 var(--c-night); }
 .m-row:hover { background: var(--surface-hover); }
 
 /* 休市行主动退后降噪：数值与标签提亮对比度避免断笔，涨跌仍保留柔和透明层 */
@@ -207,6 +208,7 @@
 .m-state.st-lunch { color: #9CA3AF; }
 .m-state.st-pre { color: #F5B84D; }
 .m-state.st-post { color: #C2A2F5; }
+.m-state.st-night { color: #7DD3FC; }
 .m-state.st-overnight { color: #7CB3F5; }
 .m-state.st-weekend { color: var(--muted); }
 .m-state.st-holiday { color: #F07B7B; }
@@ -244,6 +246,7 @@
 .tl-lunch { background: rgba(155, 159, 167, 0.45); }
 .tl-pre { background: var(--c-pre); }
 .tl-post { background: var(--c-post); }
+.tl-night { background: rgba(56, 189, 248, 0.72); }
 .tl-overnight { background: rgba(74, 144, 226, 0.42); }
 .tl-closed { background: rgba(255, 255, 255, 0.07); }
 .tl-holiday { background: rgba(239, 68, 68, 0.42); }

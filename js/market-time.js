@@ -325,6 +325,10 @@
     return !HOLIDAYS.us.includes(key);
   }
 
+  // 美股 23/5 交易制度正式生效时刻：美东 2026-12-06 21:00 EST = 北京 2026-12-07 10:00 (UTC+8)
+  // 依据：SEC Release 34-105199 (SR-Nasdaq-2025-109) / Nasdaq & NYSE Arca 23/5 官方公告
+  const US_23X5_START_MS = Date.UTC(2026, 11, 7, 2, 0);
+
   function usNextOpenMs(fromKey) {
     let k = fromKey;
     for (let i = 0; i < 60; i++) {
@@ -334,10 +338,22 @@
     return usOpenMs(addDays(fromKey, 1));
   }
 
+  // 下一次 23/5 夜盘开盘时刻（交易日前一日 21:00 ET）
+  function usNextNightOpenMs(etKey, nowMs) {
+    for (let i = 0; i < 14; i++) {
+      const k = addDays(etKey, i);
+      if (usIsTradingDay(k)) {
+        const openTs = usEtMs(addDays(k, -1), 21, 0);
+        if (openTs > nowMs) return openTs;
+      }
+    }
+    return usNextOpenMs(etKey);
+  }
+
   // 状态 -> 时间轴样式类映射（保证进度条与实时状态单一数据源、绝不冲突）
   const STATUS_TL_CLS = {
     open: 'tl-open', lunch: 'tl-lunch', pre: 'tl-pre', post: 'tl-post',
-    overnight: 'tl-overnight', weekend: 'tl-closed', holiday: 'tl-holiday'
+    night: 'tl-night', overnight: 'tl-overnight', weekend: 'tl-closed', holiday: 'tl-holiday'
   };
 
   /**
@@ -370,6 +386,45 @@
     const closeMin = isEarly ? 780 : 960;      // 提前收盘 13:00 ET，常规 16:00 ET
     const postEndMin = isEarly ? 1020 : 1200;  // 提前收盘盘后至 17:00 ET，常规至 20:00 ET
 
+    // 2026-12-06 21:00 EST（北京 2026-12-07 10:00）起启用 Nasdaq / NYSE Arca 23/5 交易制度
+    if (nowMs >= US_23X5_START_MS) {
+      let status;
+      let tradeKey = etKey;
+      if (etMin < 240) {
+        // 00:00–04:00 ET：归属当日（tradeKey = etKey）的夜盘下半段
+        if (etDow === 0 || etDow === 6) status = 'weekend';
+        else if (HOLIDAYS.us.includes(etKey)) status = 'holiday';
+        else status = 'night';
+      } else if (etMin < 570) {
+        if (etDow === 0 || etDow === 6) status = 'weekend';
+        else if (HOLIDAYS.us.includes(etKey)) status = 'holiday';
+        else status = 'pre';
+      } else if (etMin < closeMin) {
+        if (etDow === 0 || etDow === 6) status = 'weekend';
+        else if (HOLIDAYS.us.includes(etKey)) status = 'holiday';
+        else status = 'open';
+      } else if (etMin < postEndMin) {
+        if (etDow === 0 || etDow === 6) status = 'weekend';
+        else if (HOLIDAYS.us.includes(etKey)) status = 'holiday';
+        else status = 'post';
+      } else if (etMin < 1260) {
+        // 20:00–21:00 ET（提前收盘日 17:00–21:00 ET）：周一至周四为每日系统维护暂停，周五起进入周末
+        if (etDow === 0 || etDow === 6 || etDow === 5) status = 'weekend';
+        else if (HOLIDAYS.us.includes(etKey)) status = 'holiday';
+        else status = 'overnight';
+      } else {
+        // 21:00–24:00 ET：归属次日（nextKey）的夜盘上半段（周日至周四晚开盘）
+        const nextKey = addDays(etKey, 1);
+        const nextDow = keyToDate(nextKey).weekday;
+        tradeKey = nextKey;
+        if (nextDow === 0 || nextDow === 6) status = 'weekend';
+        else if (HOLIDAYS.us.includes(nextKey)) status = 'holiday';
+        else status = 'night';
+      }
+      return { status, offset, etKey, tradeKey, etMin, isEarly, is23x5: true };
+    }
+
+    // 历史兼容：2026-12-06 21:00 EST 之前沿用传统 16 小时延展盘规则
     let status;
     if (HOLIDAYS.us.includes(etKey)) status = 'holiday';
     else if (etDow === 0 || etDow === 6) status = 'weekend';
@@ -378,7 +433,7 @@
     else if (etMin >= closeMin && etMin < postEndMin) status = 'post';
     else status = 'overnight';
 
-    return { status, offset, etKey, etMin, isEarly };
+    return { status, offset, etKey, tradeKey: etKey, etMin, isEarly, is23x5: false };
   }
 
   function usPhaseAt(nowMs) { return usPhaseInfo(nowMs).status; }
@@ -389,31 +444,43 @@
 
   function usStatus(now) {
     const info = usPhaseInfo(now.nowMs);
-    const { status, offset, etKey, etMin, isEarly } = info;
+    const { status, offset, etKey, tradeKey, etMin, isEarly, is23x5 } = info;
     const segs = buildUsTimeline(now.key);
     const regHours = offset === 4 ? '21:30–04:00 · 夏令时' : '22:30–05:00 · 冬令时';
+    // 临近 23/5 启用（如 2026-12-07 09:05 北京时间）下一次开盘已指向 21:00 ET 夜盘
+    const nextIs23x5 = is23x5 || usNextNightOpenMs(etKey, now.nowMs) >= US_23X5_START_MS;
 
     if (status === 'holiday') {
-      const t = usNextOpenMs(etKey);
-      return result('holiday', 'NYSE 法定假期', '距开盘', t, segs, 'NYSE 法定假期', t);
+      const t = nextIs23x5 ? usNextNightOpenMs(etKey, now.nowMs) : usNextOpenMs(etKey);
+      return result('holiday', 'NYSE 法定假期', nextIs23x5 ? '距夜盘' : '距开盘', t, segs, 'NYSE 法定假期', t);
     }
     if (status === 'weekend') {
-      const t = usNextOpenMs(etKey);
-      return result('weekend', regHours, '距开盘', t, segs, null, t);
+      const t = nextIs23x5 ? usNextNightOpenMs(etKey, now.nowMs) : usNextOpenMs(etKey);
+      const detail = nextIs23x5 ? '23/5 · 常规 ' + (offset === 4 ? '21:30–04:00' : '22:30–05:00') : regHours;
+      return result('weekend', detail, nextIs23x5 ? '距夜盘' : '距开盘', t, segs, null, t);
     }
 
     const bj = offset === 4
       ? {
+          night: '09:00–16:00',
           pre: '16:00–21:30',
           open: isEarly ? '21:30–01:00' : '21:30–04:00',
-          post: isEarly ? '01:00–05:00' : '04:00–08:00'
+          post: isEarly ? '01:00–05:00' : '04:00–08:00',
+          pause: isEarly ? '05:00–09:00' : '08:00–09:00'
         }
       : {
+          night: '10:00–17:00',
           pre: '17:00–22:30',
           open: isEarly ? '22:30–02:00' : '22:30–05:00',
-          post: isEarly ? '02:00–06:00' : '05:00–09:00'
+          post: isEarly ? '02:00–06:00' : '05:00–09:00',
+          pause: isEarly ? '06:00–10:00' : '09:00–10:00'
         };
 
+    if (status === 'night') {
+      const t = usOpenMs(tradeKey);
+      const tradeEarly = HOLIDAYS.usEarly.includes(tradeKey);
+      return result('night', '夜盘 ' + bj.night + (tradeEarly ? ' · 提前收盘' : ' · 23/5'), '距开盘', t, segs, null, t);
+    }
     if (status === 'pre') {
       const t = usOpenMs(etKey);
       return result('pre', '盘前 ' + bj.pre + (isEarly ? ' · 提前收盘' : ''), '距开盘', t, segs, null, t);
@@ -423,9 +490,13 @@
       return result('open', detail, '距收盘', usCloseMs(etKey, isEarly), segs, null, now.nowMs);
     }
     if (status === 'post') {
-      const t = usNextOpenMs(etKey);
+      const t = is23x5 ? usNextNightOpenMs(etKey, now.nowMs) : usNextOpenMs(etKey);
       const detail = '盘后 ' + bj.post + (isEarly ? ' · 提前收盘' : '');
-      return result('post', detail, '距开盘', t, segs, null, t);
+      return result('post', detail, is23x5 ? '距夜盘' : '距开盘', t, segs, null, t);
+    }
+    if (is23x5) {
+      const t = usNextNightOpenMs(etKey, now.nowMs);
+      return result('overnight', '维护 ' + bj.pause + ' · 23/5', '距夜盘', t, segs, null, t);
     }
     const overnightDetail = isEarly ? bj.open + ' · 提前收盘' : regHours;
     if (etMin < 240) {

@@ -19,6 +19,7 @@
   --c-lunch: #9B9FA7;
   --c-pre: #F5A623;
   --c-post: #9B6BF0;
+  --c-night: #38BDF8;
   --c-overnight: #4A90E2;
   --c-weekend: #3A3F4A;
   --c-holiday: #EF4444;
@@ -83,6 +84,7 @@ button { font-family: inherit; }
 .dot-lunch { background: var(--c-lunch); }
 .dot-pre { background: var(--c-pre); }
 .dot-post { background: var(--c-post); }
+.dot-night { background: var(--c-night); }
 .dot-overnight { background: var(--c-overnight); }
 .dot-weekend { background: var(--c-weekend); }
 .dot-holiday { background: var(--c-holiday); }

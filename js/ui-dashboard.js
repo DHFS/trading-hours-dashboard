@@ -87,8 +87,10 @@
     return '<span class="countdown cd-muted">—</span>';
   }
 
+  const isRowActive = status => status === 'open' || status === 'pre' || status === 'post' || status === 'night';
+
   function renderRow(m, st, now) {
-    const active = st.status === 'open' || st.status === 'pre' || st.status === 'post';
+    const active = isRowActive(st.status);
     return '<article class="m-row' + (active ? ' is-active-row' : '') + '" data-id="' + m.id + '" data-status="' + st.status + '" data-tlkey="' + tlKey(st.timelineSegs) + '" tabindex="0" role="link" aria-label="进入' + m.name + '桌面时钟">' +
       '<div class="m-info">' +
         '<div class="m-name-line">' +
@@ -104,7 +106,7 @@
   }
 
   function patchRow(el, m, st, now) {
-    const active = st.status === 'open' || st.status === 'pre' || st.status === 'post';
+    const active = isRowActive(st.status);
     el.classList.toggle('is-active-row', active);
     el.dataset.status = st.status;
 
@@ -257,7 +259,7 @@
   function renderLegend() {
     const items = [
       ['交易中', 'dot-open'], ['午休', 'dot-lunch'], ['竞价/盘前', 'dot-pre'],
-      ['盘后', 'dot-post'], ['隔夜', 'dot-overnight'], ['假期', 'dot-holiday']
+      ['盘后', 'dot-post'], ['夜盘', 'dot-night'], ['隔夜/维护', 'dot-overnight'], ['假期', 'dot-holiday']
     ];
     let html = '';
     for (const [t, c] of items) html += '<span><span class="sw ' + c + '"></span>' + t + '</span>';

@@ -82,6 +82,7 @@
 .clock-status.st-open { color: #6FD99B; }
 .clock-status.st-pre { color: #F5B84D; }
 .clock-status.st-post { color: #B890F0; }
+.clock-status.st-night { color: #7DD3FC; }
 .clock-status.st-lunch { color: #C2C7CE; }
 .clock-status.st-overnight { color: #7CB3F5; }
 .clock-status.st-weekend { color: #A8AEB8; }

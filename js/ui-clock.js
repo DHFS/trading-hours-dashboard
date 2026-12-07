@@ -20,7 +20,7 @@
   let hudTimer = null, dotsTimer = null;
   let battery = null; // { level, charging }，iOS Safari 不支持时保持 null 并隐藏
 
-  const isActive = st => st.status === 'open' || st.status === 'pre' || st.status === 'post';
+  const isActive = st => st.status === 'open' || st.status === 'pre' || st.status === 'post' || st.status === 'night';
   const trendCls = v => (v == null || !isFinite(v)) ? 'flat' : (v > 0 ? 'up' : (v < 0 ? 'down' : 'flat'));
 
   function statusText(st) {

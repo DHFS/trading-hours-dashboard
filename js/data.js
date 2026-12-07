@@ -10,10 +10,11 @@
 //  - 日经：JPX 交易日历（2027 年为法定假日推演）
 //  - 韩股：KRX 交易日历（2027 年为法定假日与替代假日推演）
 //  - 欧股：Xetra / 法兰克福交易所 2026 / 2027 交易日历
-//  - 美股：NYSE 2026 / 2027 Holiday and Early Closings Calendar
+//  - 美股：NYSE 2026 / 2027 Holiday Calendar；2026-12-06 21:00 ET（北京 2026-12-07 10:00）起
+//    执行 Nasdaq / NYSE Arca 23/5 交易制度（SEC 34-105199：夜盘 21:00–04:00 ET、维护 20:00–21:00 ET）
 //  - 黄金：CME / COMEX 假期安排（按美东日期）
 //  - 原油：ICE Futures Europe 假期安排（按伦敦日期）
-// 数据核实日期：2026-11-28
+// 数据核实日期：2026-12-07
 // ============================================================
 (function (root, factory) {
   const api = factory();
@@ -159,7 +160,7 @@
       ]
     },
     {
-      id: 'us', name: '美股', sub: 'NYSE / Nasdaq', clockTag: 'NASDAQ', primaryCode: 'NDX', floatDecimals: 0,
+      id: 'us', name: '美股', sub: 'Nasdaq / NYSE Arca · 23/5', clockTag: 'NASDAQ', primaryCode: 'NDX', floatDecimals: 0,
       quotes: [
         { label: '标普500', secid: '100.SPX', tencent: 'usINX' },
         { label: '纳斯达克', secid: '100.NDX', tencent: 'usNDX' },
@@ -203,6 +204,7 @@
     lunch:    { label: '午休', cls: 'st-lunch' },
     pre:      { label: '盘前', cls: 'st-pre' },
     post:     { label: '盘后', cls: 'st-post' },
+    night:    { label: '夜盘', cls: 'st-night' },
     overnight:{ label: '隔夜', cls: 'st-overnight' },
     weekend:  { label: '周末休市', cls: 'st-weekend' },
     holiday:  { label: '休市', cls: 'st-holiday' }

@@ -20,7 +20,7 @@ const st = (id, ms) => T.getStatus(id, T.beijingNow(ms));
 
 const STATUS_TO_CLS = {
   open: 'tl-open', lunch: 'tl-lunch', pre: 'tl-pre', post: 'tl-post',
-  overnight: 'tl-overnight', weekend: 'tl-closed', holiday: 'tl-holiday'
+  night: 'tl-night', overnight: 'tl-overnight', weekend: 'tl-closed', holiday: 'tl-holiday'
 };
 function assertTimelineMatchesStatus(id, ms) {
   const now = T.beijingNow(ms);
@@ -301,6 +301,65 @@ test('2027-11-26 提前收盘日（北京 2027-11-27 04:00）：post 且落在 t
   const ms = Date.UTC(2027, 10, 26, 20, 0); // 北京 2027-11-27 04:00
   assert.strictEqual(st('us', ms).status, 'post');
   assertTimelineMatchesStatus('us', ms);
+});
+
+console.log('美股 23/5 交易制度（SEC 34-105199 · 2026-12-07 北京 10:00 生效）');
+test('生效边界：2026-12-07 09:59 北京仍为周末（倒计时至 10:00 夜盘），10:00 切入夜盘', () => {
+  const bj = (y, m, d, hh, mm) => Date.UTC(y, m - 1, d, hh - 8, mm);
+  const before = st('us', bj(2026, 12, 7, 9, 59));
+  assert.strictEqual(before.status, 'weekend');
+  assert.strictEqual(before.countdownLabel, '距夜盘');
+  assert.strictEqual(before.targetMs, bj(2026, 12, 7, 10, 0));
+  assertTimelineMatchesStatus('us', bj(2026, 12, 7, 9, 59));
+
+  const launch = st('us', bj(2026, 12, 7, 10, 0));
+  assert.strictEqual(launch.status, 'night');
+  assert.ok(launch.detail.includes('10:00–17:00'));
+  assert.strictEqual(launch.countdownLabel, '距开盘');
+  assert.strictEqual(launch.targetMs, bj(2026, 12, 7, 22, 30));
+  assertTimelineMatchesStatus('us', bj(2026, 12, 7, 10, 0));
+});
+test('冬令时 23/5 完整周期（夜盘 10:00–17:00、盘前 17:00–22:30、常规 22:30–05:00、盘后 05:00–09:00、维护 09:00–10:00）', () => {
+  const bj = (y, m, d, hh, mm) => Date.UTC(y, m - 1, d, hh - 8, mm);
+  const pause = st('us', bj(2026, 12, 8, 9, 30));
+  assert.strictEqual(pause.status, 'overnight');
+  assert.ok(pause.detail.includes('09:00–10:00'));
+  assert.strictEqual(pause.countdownLabel, '距夜盘');
+  assert.strictEqual(pause.targetMs, bj(2026, 12, 8, 10, 0));
+
+  assert.strictEqual(st('us', bj(2026, 12, 8, 16, 59)).status, 'night');
+  assert.strictEqual(st('us', bj(2026, 12, 8, 17, 0)).status, 'pre');
+  assert.strictEqual(st('us', bj(2026, 12, 8, 22, 30)).status, 'open');
+  assert.strictEqual(st('us', bj(2026, 12, 9, 5, 0)).status, 'post');
+  assert.strictEqual(st('us', bj(2026, 12, 9, 9, 0)).status, 'overnight');
+  for (const h of [9, 10, 17, 22]) assertTimelineMatchesStatus('us', bj(2026, 12, 8, h, 30));
+});
+test('夏令时 23/5 完整周期（维护 08:00–09:00、夜盘 09:00–16:00、盘前 16:00–21:30）', () => {
+  const bj = (y, m, d, hh, mm) => Date.UTC(y, m - 1, d, hh - 8, mm);
+  const pause = st('us', bj(2027, 6, 15, 8, 30));
+  assert.strictEqual(pause.status, 'overnight');
+  assert.ok(pause.detail.includes('08:00–09:00'));
+  assert.strictEqual(pause.targetMs, bj(2027, 6, 15, 9, 0));
+
+  const night = st('us', bj(2027, 6, 15, 9, 0));
+  assert.strictEqual(night.status, 'night');
+  assert.ok(night.detail.includes('09:00–16:00'));
+  assert.strictEqual(st('us', bj(2027, 6, 15, 16, 0)).status, 'pre');
+  assertTimelineMatchesStatus('us', bj(2027, 6, 15, 8, 30));
+  assertTimelineMatchesStatus('us', bj(2027, 6, 15, 11, 0));
+});
+test('23/5 周末休市与法定假期（周六北京 09:00 收盘至周一 10:00；MLK 周一假期顺延至周二 10:00）', () => {
+  const bj = (y, m, d, hh, mm) => Date.UTC(y, m - 1, d, hh - 8, mm);
+  const satEnd = st('us', bj(2026, 12, 12, 9, 0)); // 周五 20:00 EST
+  assert.strictEqual(satEnd.status, 'weekend');
+  assert.strictEqual(satEnd.targetMs, bj(2026, 12, 14, 10, 0));
+
+  // 2027-01-18 MLK Day（周一假期）：周日晚 21:30 EST（北京周一 10:30）休市，周一晚 21:00 EST（北京周二 10:00）开夜盘
+  const mlk = st('us', bj(2027, 1, 18, 10, 30));
+  assert.strictEqual(mlk.status, 'holiday');
+  assert.strictEqual(mlk.targetMs, bj(2027, 1, 19, 10, 0));
+  assert.strictEqual(st('us', bj(2027, 1, 19, 10, 0)).status, 'night');
+  assertTimelineMatchesStatus('us', bj(2027, 1, 18, 10, 30));
 });
 test('跨周末边界及全部 9 大市场多时刻：指针所在分段与状态 100% 一致', () => {
   const samples = [
