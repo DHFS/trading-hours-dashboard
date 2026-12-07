@@ -4,7 +4,7 @@
 
 **以北京时间（UTC+8）为统一锚点的全球金融市场开休市看板 & iOS StandBy "Float" 风格桌面时钟（PWA）**
 
-[![Version](https://img.shields.io/badge/version-v0.13.0-blue.svg)](https://github.com/DHFS/trading-hours-dashboard/releases/tag/v0.13.0)
+[![Version](https://img.shields.io/badge/version-v0.13.1-blue.svg)](https://github.com/DHFS/trading-hours-dashboard/releases/tag/v0.13.1)
 [![Stack](https://img.shields.io/badge/stack-HTML%20%2B%20CSS%20%2B%20Vanilla%20JS-informational.svg)](#项目结构)
 [![Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](#快速上手)
 [![PWA](https://img.shields.io/badge/PWA-iPhone%20StandBy%20Ready-black.svg)](#方式二安装为-iphone-横屏桌面时钟pwa)
@@ -66,7 +66,7 @@
 3. 从桌面「交易时钟」图标启动（默认全屏进入 `#crypto`），横置手机即可摆台使用；竖屏状态下也可选择继续浏览移动端网页看板或竖屏查看时钟。
 
 > [!TIP]
-> **升级提示**：从早期版本升级至 `v0.13.0` 时，由于 `manifest.json` 的 `start_url` 已更新版本号（`?v=0.13.0`），请先长按删除旧的主屏幕「交易时钟」图标，再用 Safari 重新「添加到主屏幕」，即可绕过 iOS PWA 旧启动条目缓存。
+> **升级提示**：从早期版本升级至 `v0.13.1` 时，由于 `manifest.json` 的 `start_url` 已更新版本号（`?v=0.13.1`），请先长按删除旧的主屏幕「交易时钟」图标，再用 Safari 重新「添加到主屏幕」，即可绕过 iOS PWA 旧启动条目缓存。
 
 #### 桌面时钟手势与快捷键速查
 
@@ -173,6 +173,9 @@ trading-hours-dashboard/
 ---
 
 ## 版本日志
+
+### `v0.13.1` (2026-12-07)
+- **页脚优化**：移除易产生误触干扰的「点击行进入桌面时钟」文字提示，在网页看板（非时钟状态）底部右侧新增纯单色 GitHub Logo 图标入口，点击直达项目仓库与 README 文档。
 
 ### `v0.13.0` (2026-12-07)
 - **美股 23/5 交易制度适配（SEC Release 34-105199 · Nasdaq / NYSE Arca）**：
